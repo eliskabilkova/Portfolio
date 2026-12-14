@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro Timer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1a0b2e 0%, #3d1a5e 50%, #6b2d5c 100%);
+    color: #f3e8ff;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 400;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 30px;
+    color: #e9d5ff;
+  }
+
+  .timer {
+    font-size: 5rem;
+    font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+    text-shadow: 0 0 30px rgba(236, 72, 153, 0.6);
+    margin-bottom: 10px;
+  }
+
+  .mode {
+    font-size: 0.9rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #f0abfc;
+    margin-bottom: 35px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 35px;
+  }
+
+  button {
+    padding: 10px 26px;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  button:hover { transform: translateY(-2px); }
+
+  .start {
+    background: linear-gradient(135deg, #ec4899, #a855f7);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4);
+  }
+
+  .reset, .skip {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e9d5ff;
+    border: 1px solid rgba(233, 213, 255, 0.25);
+  }
+
+  .modes {
+    display: flex;
+    gap: 8px;
+  }
+
+  .modes button {
+    padding: 7px 18px;
+    font-size: 0.75rem;
+    background: transparent;
+    border: 1px solid rgba(233, 213, 255, 0.2);
+    color: #c4b5fd;
+  }
+
+  .modes button.active {
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.3), rgba(168, 85, 247, 0.3));
+    border-color: #ec4899;
+    color: #fff;
+  }
+
+  .dots {
+    display: flex;
+    gap: 10px;
+    margin-top: 30px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(233, 213, 255, 0.2);
+  }
+
+  .dot.done { background: linear-gradient(135deg, #ec4899, #a855f7); }
+
+  .label {
+    margin-top: 8px;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #a78bfa;
+    opacity: 0.7;
+  }
+</style>
+</head>
+<body>
+  <h1>Pomodoro</h1>
+  <div class="mode" id="modeLabel">Focus</div>
+  <div class="timer" id="time">25:00</div>
+
+  <div class="controls">
+    <button class="start" id="startBtn">Start</button>
+    <button class="reset" id="resetBtn">Reset</button>
+    <button class="skip" id="skipBtn">Skip</button>
+  </div>
+
+  <div class="modes">
+    <button data-minutes="25" class="active">Pomodoro</button>
+    <button data-minutes="5">Short Break</button>
+    <button data-minutes="15">Long Break</button>
+  </div>
+
+  <div class="dots" id="dots"></div>
+  <div class="label" id="cycleLabel">Cycle 1 / 4</div>
+
+<script>
+  const DURATIONS = { pomodoro: 25, short: 5, long: 15 };
+  let mode = 'pomodoro';
+  let secondsLeft = DURATIONS.pomodoro * 60;
+  let running = false;
+  let interval = null;
+  let completed = 0;
+
+  const timeEl = document.getElementById('time');
+  const modeLabel = document.getElementById('modeLabel');
+  const startBtn = document.getElementById('startBtn');
+  const dotsEl = document.getElementById('dots');
+  const cycleLabel = document.getElementById('cycleLabel');
+
+  function fmt(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  }
+
+  function render() {
+    timeEl.textContent = fmt(secondsLeft);
+    modeLabel.textContent = mode === 'pomodoro' ? 'Focus' : mode === 'short' ? 'Short Break' : 'Long Break';
+  }
+
+  function renderDots() {
+    dotsEl.innerHTML = '';
+    const cycle = Math.floor(completed / 4) + 1;
+    cycleLabel.textContent = `Cycle ${cycle} / 4`;
+    for (let i = 0; i < 4; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i < (completed % 4) ? ' done' : '');
+      dotsEl.appendChild(d);
+    }
+  }
+
+  function setMode(newMode, minutes) {
+    stop();
+    mode = newMode;
+    secondsLeft = minutes * 60;
+    document.querySelectorAll('.modes button').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.modes button[data-minutes="${minutes}"]`).classList.add('active');
+    render();
+  }
+
+  function tick() {
+    secondsLeft--;
+    if (secondsLeft <= 0) {
+      onComplete();
+      return;
+    }
+    render();
+  }
+
+  function onComplete() {
+    stop();
+    if (mode === 'pomodoro') {
+      completed++;
+      renderDots();
+      setMode(completed % 4 === 0 ? 'long' : 'short', completed % 4 === 0 ? DURATIONS.long : DURATIONS.short);
+      start();
+    } else {
+      setMode('pomodoro', DURATIONS.pomodoro);
+      start();
+    }
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    startBtn.textContent = 'Pause';
+    interval = setInterval(tick, 1000);
+  }
+
+  function stop() {
+    running = false;
+    clearInterval(interval);
+    startBtn.textContent = 'Start';
+  }
+
+  startBtn.addEventListener('click', () => running ? stop() : start());
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    stop();
+    secondsLeft = DURATIONS[mode === 'pomodoro' ? 'pomodoro' : mode] * 60;
+    render();
+  });
+
+  document.getElementById('skipBtn').addEventListener('click', () => {
+    stop();
+    if (mode === 'pomodoro') {
+      completed++;
+      renderDots();
+      setMode(completed % 4 === 0 ? 'long' : 'short', completed % 4 === 0 ? 15 : 5);
+    } else {
+      setMode('pomodoro', 25);
+    }
+  });
+
+  document.querySelectorAll('.modes button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mins = parseInt(btn.dataset.minutes);
+      const m = mins === 25 ? 'pomodoro' : mins === 5 ? 'short' : 'long';
+      setMode(m, mins);
+    });
+  });
+
+  render();
+  renderDots();
+</script>
+</body>
+</html>
