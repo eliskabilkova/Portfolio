@@ -27,7 +27,7 @@ body{
   width: 100%;
   top: 0;
   left: 0;
-  padding: 4rem 15%;
+  padding: 1rem 4%;
   background-color: rgba(0, 0, 0, 0.250);
   backdrop-filter: blur(10px);
   display: flex;
@@ -44,6 +44,7 @@ body{
 
 .logo{
   font-size: 3.5rem;
+  flex-shrink: 0;
   color: var(--text-color);
   font-weight: 800;
   cursor: pointer;
@@ -54,7 +55,11 @@ body{
   transform: scale(1.1);
 }
 
-span{
+.logo span,
+.home-content span,
+.heading span,
+.detail-heading span,
+.contact span{
   background: linear-gradient(
 270deg,
  #d105b2 10%,
@@ -64,10 +69,18 @@ span{
   color: transparent;
 }
 
+.navbar{
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  flex-shrink: 0;
+}
+
 .navbar a{
-  font-size: 2.5rem;
+  font-size: 2rem;
   color: var(--text-color);
-  margin-left: 4rem;
+  white-space: nowrap;
+  flex-shrink: 0;
   font-weight: 500;
   transition: 0.3s ease-in-out;
   border-bottom: 3px solid transparent;
@@ -94,6 +107,7 @@ border-bottom: 3px solid var(--main-color);
   color: white;
   border: none;
   text-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .gradient-btn:hover{
@@ -218,6 +232,8 @@ transition: 0.4s ease-in-out;
 .skills{
   background-color: var(--bg-color);
   color: black;
+  padding-left: 5%;
+  padding-right: 5%;
 }
 
 .skills h2{
@@ -227,7 +243,6 @@ transition: 0.4s ease-in-out;
 .skills-container{
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  align-items: center;
   gap: 2rem;
   }
 
@@ -236,7 +251,7 @@ display: flex;
 justify-content: center;
 align-items: center;
 background-color: var(--main-color);
-height: 600px;
+min-height: 600px;
 border-radius: 3rem;
 cursor: pointer;
 border: 5px solid transparent;
@@ -265,10 +280,11 @@ transform: scale(1.03);
 .skills-info{
   display: flex;
   flex-direction: column;
+  width: 100%;
   text-align: center;
   justify-content: center;
   align-items: center;
-  padding: 5rem;
+  padding: 3rem 2rem;
 }
 
 .skills-info h4{
